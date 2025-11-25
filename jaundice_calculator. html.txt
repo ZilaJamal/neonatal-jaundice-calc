@@ -1,0 +1,393 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Neonatal Jaundice Calculator</title>
+    <!-- Load Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        /* Custom styles for aesthetic enhancements */
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #f7fafc; /* Light gray background */
+        }
+        .card {
+            box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.1), 0 10px 10px -5px rgba(0, 0, 0, 0.04);
+            transition: transform 0.3s ease;
+        }
+        .card:hover {
+            transform: translateY(-2px);
+        }
+        .result-box {
+            min-height: 100px;
+        }
+        input[type="number"], input[type="date"], input[type="time"], select {
+            border-color: #cbd5e0;
+            transition: border-color 0.15s ease-in-out, box-shadow 0.15s ease-in-out;
+        }
+        input[type="number"]:focus, input[type="date"]:focus, input[type="time"]:focus, select:focus {
+            border-color: #3b82f6;
+            box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.5);
+            outline: none;
+        }
+    </style>
+    <!-- PWA Manifest for App-like experience -->
+    <link rel="manifest" href="data:application/json;base64,eyJpY29ucyI6IFt7InNyYyI6ICJodHRwczovL3BsYWNlaG9sZC5jby81MTJ4NTEyLzMzNTJRENy9GQUZBRUEiLCJzaXplcyI6ICI1MTJ4NTEyIiwidHlwZSI6ICJpbWFnZS9wbmciLCJwdXJwb3NlcyI6ICJhbnltYXNrYWJsZSJ9XSwiZGlzcGxheSI6ICJzdGFuZGFsb25lIiwibmFtZSI6ICJKYXVuZGljZSBEYXNoYm9hcmQiLCJzaG9ydF9uYW1lIjogIkphdW5kaWNlIENhbGMiLCJzdGFydF91cmwiOiAiLi8iLCJ0aGVtZV9jb2xvciI6ICIjMzM1MkQ3IiwiYmFja2dyb3VuZGV0X2NvbG9yIjogIiNmZmZmZmYifX0=">
+</head>
+<body class="p-4 sm:p-8 flex justify-center items-start min-h-screen">
+
+    <div id="app" class="w-full max-w-2xl bg-white p-6 sm:p-10 rounded-xl card my-8">
+        <h1 class="text-3xl font-extrabold text-blue-700 mb-6 text-center">Neonatal Jaundice Risk Calculator</h1>
+        <p class="text-gray-600 mb-8 text-center">Estimate risk thresholds for phototherapy and exchange transfusion based on age and risk factors.</p>
+        
+        <!-- Input Form -->
+        <div class="space-y-6">
+            <!-- TSB Input -->
+            <div>
+                <label for="tsb" class="block text-sm font-medium text-gray-700 mb-1">Total Serum Bilirubin (TSB) <span class="font-bold">(mg/dL)</span></label>
+                <input type="number" id="tsb" placeholder="e.g., 12.5" class="w-full p-3 border rounded-lg focus:ring-blue-500 focus:border-blue-500" step="0.1">
+            </div>
+
+            <!-- Age Input using Date and Time -->
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div>
+                    <label for="birthDate" class="block text-sm font-medium text-gray-700 mb-1">Date of Birth</label>
+                    <input type="date" id="birthDate" class="w-full p-3 border rounded-lg focus:ring-blue-500 focus:border-blue-500" onchange="updateAgeDisplay()">
+                </div>
+                <div>
+                    <label for="birthTime" class="block text-sm font-medium text-gray-700 mb-1">Time of Birth (24hr)</label>
+                    <input type="time" id="birthTime" value="00:00" class="w-full p-3 border rounded-lg focus:ring-blue-500 focus:border-blue-500" onchange="updateAgeDisplay()">
+                </div>
+            </div>
+
+            <!-- Live Age Display -->
+            <div class="p-3 bg-blue-50 border-l-4 border-blue-500 rounded-lg">
+                <h3 class="text-sm font-medium text-blue-800">Calculated Age in Hours</h3>
+                <p id="ageDisplay" class="text-xl font-bold text-blue-900 mt-1">-- hours</p>
+            </div>
+
+
+            <!-- Risk Factor Selection -->
+            <div>
+                <label for="risk" class="block text-sm font-medium text-gray-700 mb-1">Select Risk Category</label>
+                <select id="risk" class="w-full p-3 border rounded-lg bg-white focus:ring-blue-500 focus:border-blue-500">
+                    <option value="low">Low Risk (>38 weeks & well)</option>
+                    <option value="medium">Medium Risk (>38 weeks with risk factors, or 35-37+6 weeks & well)</option>
+                    <option value="high">High Risk (35-37+6 weeks with risk factors)</option>
+                </select>
+                <p class="text-xs text-gray-500 mt-2">Risk factors may include isoimmune hemolytic disease, G6PD deficiency, asphyxia, or temperature instability.</p>
+            </div>
+            
+            <!-- Calculate Button -->
+            <button onclick="calculateRisk()" class="w-full bg-blue-600 text-white font-semibold py-3 rounded-lg hover:bg-blue-700 transition duration-200">
+                Calculate Treatment Thresholds
+            </button>
+        </div>
+
+        <!-- Output Area -->
+        <div class="mt-10">
+            <h2 class="text-2xl font-bold text-gray-800 mb-4 border-b pb-2">Results & Guidance</h2>
+            <div id="result-message-box" class="result-box p-4 rounded-lg bg-gray-100 text-gray-800 transition duration-300">
+                <p>Enter TSB, age, and risk factors to see the recommended thresholds.</p>
+            </div>
+
+            <!-- Detailed Thresholds Box -->
+            <div id="threshold-box" class="mt-6 p-4 border-l-4 border-blue-500 bg-blue-50 hidden">
+                <h3 class="font-semibold text-lg text-blue-800 mb-2">Calculated Thresholds</h3>
+                <p id="phototherapy-threshold" class="text-sm text-gray-700"></p>
+                <p id="exchange-threshold" class="text-sm text-gray-700"></p>
+                <p id="tsb-comparison" class="text-sm mt-2 font-medium text-gray-700"></p>
+            </div>
+            
+        </div>
+
+        <!-- Custom Modal for Alerts (replacing alert()) -->
+        <div id="custom-alert" class="fixed inset-0 bg-gray-600 bg-opacity-75 hidden items-center justify-center p-4 z-50" onclick="hideAlert()">
+            <div class="bg-white p-6 rounded-lg max-w-sm mx-auto shadow-xl" onclick="event.stopPropagation()">
+                <h3 id="alert-title" class="text-xl font-bold text-red-600 mb-3">Error</h3>
+                <p id="alert-message" class="text-gray-700 mb-4"></p>
+                <button onclick="hideAlert()" class="w-full bg-red-500 text-white py-2 rounded-lg hover:bg-red-600 transition duration-200">
+                    Close
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- JavaScript for Calculator Logic -->
+    <script>
+        // Constants for the Jaundice Threshold Data (Bosco's TSB-1 Chart data interpolated)
+        // Structure: hours: [low_PT_tsb, low_ET_tsb, medium_PT_tsb, medium_ET_tsb, high_PT_tsb, high_ET_tsb]
+        const THRESHOLDS = {
+            '6': [5, 17, 4, 14, 2, 13],
+            '12': [6, 17.5, 5.5, 14.5, 3.5, 13.5],
+            '18': [7, 18, 7, 15, 5, 14],
+            '24': [8, 18.5, 8, 15.5, 6, 14.5],
+            '30': [9, 19, 9, 16, 7, 15],
+            '36': [10.5, 19.5, 10.5, 16.5, 8.5, 15.5],
+            '42': [12, 20, 12, 17, 10, 16],
+            '48': [13.5, 20.5, 13.5, 17.5, 11.5, 16.5],
+            '54': [15, 21, 15, 18, 13, 17],
+            '60': [16.5, 21.5, 16.5, 18.5, 14.5, 17.5],
+            '66': [17, 22, 17, 19, 15, 18],
+            '72': [17.5, 22.5, 17.5, 19.5, 15.5, 18.5],
+            '78': [18, 23, 18, 20, 16, 19],
+            '84': [18.5, 23.5, 18.5, 20.5, 16.5, 19.5],
+            '90': [19, 24, 19, 21, 17, 20],
+            '96': [19.5, 24.5, 19.5, 21.5, 17.5, 20.5],
+            // Beyond 96 hours, thresholds are stable at max values
+            'MAX': [21, 25, 22.5, 25, 24, 25],
+        };
+
+        // Custom alert function
+        function showAlert(title, message) {
+            document.getElementById('alert-title').textContent = title;
+            document.getElementById('alert-message').textContent = message;
+            document.getElementById('custom-alert').classList.remove('hidden');
+            document.getElementById('custom-alert').classList.add('flex');
+        }
+
+        function hideAlert() {
+            document.getElementById('custom-alert').classList.add('hidden');
+            document.getElementById('custom-alert').classList.remove('flex');
+        }
+
+        // --- Age Calculation Functions ---
+
+        /**
+         * Calculates the age in hours from birth date/time to the current time.
+         * @returns {number|null} Age in hours, or 0 if invalid/future, or null if inputs are missing.
+         */
+        function calculateAgeInHours() {
+            const birthDate = document.getElementById('birthDate').value;
+            const birthTime = document.getElementById('birthTime').value;
+
+            if (!birthDate || !birthTime) return null;
+
+            // Combine date and time (ISO format)
+            const birthDateTimeStr = `${birthDate}T${birthTime}:00`;
+
+            const birthTimeMs = new Date(birthDateTimeStr).getTime();
+            const currentTimeMs = new Date().getTime();
+            
+            // Check if the date is valid and not in the future
+            if (isNaN(birthTimeMs) || birthTimeMs >= currentTimeMs) {
+                return 0; // Invalid or future date returns 0 hours
+            }
+
+            const ageInMilliseconds = currentTimeMs - birthTimeMs;
+            const ageInHours = ageInMilliseconds / (1000 * 60 * 60);
+
+            return Math.max(0, ageInHours);
+        }
+
+        /**
+         * Helper function to format age display nicely.
+         * @param {number} ageInHours
+         * @returns {string} Formatted age (e.g., "72 hours" or "3 days, 0 hours").
+         */
+        function formatAge(ageInHours) {
+            if (ageInHours < 96) {
+                return `${Math.round(ageInHours)} hours`;
+            } else {
+                const days = Math.floor(ageInHours / 24);
+                const hours = Math.round(ageInHours % 24);
+                return `${days} days, ${hours} hours`;
+            }
+        }
+
+        /**
+         * Updates the age display element based on current date/time inputs.
+         */
+        function updateAgeDisplay() {
+            const ageInHours = calculateAgeInHours();
+            const ageDisplay = document.getElementById('ageDisplay');
+            ageDisplay.classList.remove('text-red-600');
+            
+            if (ageInHours === null) {
+                ageDisplay.textContent = '-- hours';
+                return;
+            }
+            
+            if (ageInHours === 0) {
+                const birthDate = document.getElementById('birthDate').value;
+                const birthTime = document.getElementById('birthTime').value;
+                
+                if (birthDate && birthTime) {
+                     ageDisplay.textContent = 'Invalid or Future Time';
+                     ageDisplay.classList.add('text-red-600');
+                } else {
+                     ageDisplay.textContent = '-- hours';
+                }
+            } else {
+                ageDisplay.textContent = formatAge(ageInHours);
+            }
+        }
+
+        // --- Core Calculator Logic ---
+
+        // Interpolation function to estimate TSB threshold between two hourly data points
+        function interpolateThreshold(hours, t1, t2, h1, h2) {
+            return t1 + (hours - h1) * (t2 - t1) / (h2 - h1);
+        }
+
+        function getThresholdsForHour(hours) {
+            const keys = Object.keys(THRESHOLDS).map(Number).filter(k => !isNaN(k));
+            
+            // Check for edge cases
+            if (hours < 6) {
+                // Not enough data for reliable calculation below 6 hours
+                return null; 
+            }
+            if (hours >= 96) {
+                // Use max threshold for 96+ hours
+                return THRESHOLDS['MAX'];
+            }
+
+            // Find the two closest hourly data points
+            for (let i = 0; i < keys.length - 1; i++) {
+                const h1 = keys[i];
+                const h2 = keys[i + 1];
+
+                if (hours >= h1 && hours <= h2) {
+                    const t1 = THRESHOLDS[h1.toString()];
+                    const t2 = THRESHOLDS[h2.toString()];
+                    const interpolated = [];
+
+                    // Interpolate all 6 threshold values (3 risk levels * 2 treatments)
+                    for (let j = 0; j < 6; j++) {
+                        interpolated.push(interpolateThreshold(hours, t1[j], t2[j], h1, h2));
+                    }
+                    return interpolated;
+                }
+            }
+            // Should not be reached due to 96+ MAX check, but as a fallback
+            return THRESHOLDS['MAX']; 
+        }
+
+        function calculateRisk() {
+            // Get user inputs
+            const tsbInput = document.getElementById('tsb');
+            const riskCategory = document.getElementById('risk').value;
+            
+            const tsb = parseFloat(tsbInput.value);
+
+            // Calculate age dynamically
+            const rawHours = calculateAgeInHours();
+            const hours = Math.round(rawHours); // Use rounded hours for threshold lookup
+
+            const resultMessageBox = document.getElementById('result-message-box');
+            const thresholdBox = document.getElementById('threshold-box');
+            const photoThresholdEl = document.getElementById('phototherapy-threshold');
+            const exchangeThresholdEl = document.getElementById('exchange-threshold');
+            const tsbComparisonEl = document.getElementById('tsb-comparison');
+
+            // --- Validation ---
+            if (isNaN(tsb) || tsb <= 0) {
+                showAlert('Input Error', 'Please enter a valid positive number for TSB (mg/dL).');
+                thresholdBox.classList.add('hidden');
+                resultMessageBox.innerHTML = '<p>Enter TSB, age, and risk factors to see the recommended thresholds.</p>';
+                return;
+            }
+
+            if (rawHours === null) {
+                showAlert('Input Error', 'Please enter both Date of Birth and Time of Birth to calculate the current age.');
+                thresholdBox.classList.add('hidden');
+                resultMessageBox.innerHTML = '<p>Enter TSB, age, and risk factors to see the recommended thresholds.</p>';
+                return;
+            }
+            
+            if (rawHours === 0) {
+                showAlert('Input Error', 'Please ensure the Date and Time of Birth are valid and not in the future.');
+                thresholdBox.classList.add('hidden');
+                resultMessageBox.innerHTML = '<p class="text-red-700 font-semibold">Cannot calculate: Invalid Age input.</p>';
+                return;
+            }
+
+
+            if (hours < 6) {
+                showAlert('Age Limitation', `Calculated age is ${formatAge(rawHours)}. Reliable guidelines typically begin at 6 hours of life. Please consult a clinician directly for TSB values before 6 hours.`);
+                thresholdBox.classList.add('hidden');
+                resultMessageBox.innerHTML = `<p class="text-yellow-700 font-semibold">Cannot calculate: Guidelines start at 6 hours. Calculated age: ${formatAge(rawHours)}</p>`;
+                return;
+            }
+
+            // --- Calculation ---
+            const thresholds = getThresholdsForHour(hours);
+
+            let ptIndex, etIndex, riskName;
+            
+            if (riskCategory === 'low') {
+                ptIndex = 0; etIndex = 1; riskName = "Low Risk";
+            } else if (riskCategory === 'medium') {
+                ptIndex = 2; etIndex = 3; riskName = "Medium Risk";
+            } else { // high
+                ptIndex = 4; etIndex = 5; riskName = "High Risk";
+            }
+
+            const phototherapyThreshold = thresholds[ptIndex];
+            const exchangeThreshold = thresholds[etIndex];
+
+            // Format results
+            const ptThresholdRounded = phototherapyThreshold.toFixed(1);
+            const etThresholdRounded = exchangeThreshold.toFixed(1);
+
+            photoThresholdEl.innerHTML = `<span class="font-bold text-blue-700">Phototherapy Threshold:</span> TSB = <span class="text-2xl font-extrabold text-blue-700">${ptThresholdRounded}</span> mg/dL`;
+            exchangeThresholdEl.innerHTML = `<span class="font-bold text-red-700">Exchange Transfusion Threshold:</span> TSB = <span class="text-2xl font-extrabold text-red-700">${etThresholdRounded}</span> mg/dL`;
+            
+            // --- Comparison & Guidance ---
+            let guidanceMessage = '';
+            let messageClass = 'bg-gray-100 text-gray-800';
+            const currentAgeFormatted = formatAge(rawHours);
+
+            if (tsb >= exchangeThreshold) {
+                guidanceMessage = `<p class="text-lg font-bold text-red-700">CRITICAL ACTION: TSB of ${tsb.toFixed(1)} mg/dL is AT or ABOVE the Exchange Transfusion Threshold! Immediate evaluation and intervention are required.</p>`;
+                messageClass = 'bg-red-200 text-red-900 border-2 border-red-500';
+                tsbComparisonEl.className = 'text-sm mt-2 font-medium text-red-700';
+
+            } else if (tsb >= phototherapyThreshold) {
+                guidanceMessage = `<p class="text-lg font-bold text-yellow-700">ACTION REQUIRED: TSB of ${tsb.toFixed(1)} mg/dL is AT or ABOVE the Phototherapy Threshold. Initiate or continue intensive phototherapy.</p>`;
+                messageClass = 'bg-yellow-100 text-yellow-800 border-2 border-yellow-500';
+                tsbComparisonEl.className = 'text-sm mt-2 font-medium text-yellow-700';
+
+            } else {
+                guidanceMessage = `<p class="text-lg font-bold text-green-700">TSB of ${tsb.toFixed(1)} mg/dL is currently BELOW the Phototherapy Threshold.</p>`;
+                messageClass = 'bg-green-100 text-green-800 border-2 border-green-500';
+                tsbComparisonEl.className = 'text-sm mt-2 font-medium text-green-700';
+            }
+
+            // Update result boxes
+            resultMessageBox.className = `result-box p-4 rounded-lg transition duration-300 ${messageClass}`;
+            resultMessageBox.innerHTML = guidanceMessage + `<p class="mt-2 text-sm">Patient Risk Category: <strong>${riskName}</strong> | Age: <strong>${currentAgeFormatted}</strong></p>`;
+            
+            tsbComparisonEl.innerHTML = `TSB: ${tsb.toFixed(1)} mg/dL. Compare this to the calculated thresholds above.`;
+            
+            thresholdBox.classList.remove('hidden');
+        }
+
+        /**
+         * Initializes the date and time inputs to a sensible default (e.g., 48 hours ago).
+         */
+        function initializeDefaults() {
+            const now = new Date();
+            // Default age set to 48 hours ago for easy testing within the 96-hour nomogram range
+            const defaultBirthTime = new Date(now.getTime() - (48 * 60 * 60 * 1000)); 
+
+            const pad = (num) => num < 10 ? '0' + num : num;
+
+            const birthDateStr = `${defaultBirthTime.getFullYear()}-${pad(defaultBirthTime.getMonth() + 1)}-${pad(defaultBirthTime.getDate())}`;
+            const birthTimeStr = `${pad(defaultBirthTime.getHours())}:${pad(defaultBirthTime.getMinutes())}`;
+
+            document.getElementById('birthDate').value = birthDateStr;
+            document.getElementById('birthTime').value = birthTimeStr;
+
+            // Run initial display update
+            updateAgeDisplay();
+        }
+
+        // Initialize when the DOM is ready
+        document.addEventListener('DOMContentLoaded', initializeDefaults);
+
+    </script>
+</body>
+</html>
